@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- 手机端 / 小米澎湃OS 4 / iOS 专项适配 -->
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#F2F4F8" />
+  <meta name="format-detection" content="telephone=no, email=no, address=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>A/港/美股做T保本与阶梯点位计算器</title>
+  <style>
+    /* ==========================================================================
+       纯净白色毛玻璃设计系统（Mobile-First · 适配小米澎湃OS 4 / 安卓 / iOS / 桌面）
+       ========================================================================== */
+    :root {
+      color-scheme: light only;
+      --bg-start: #F2F4F8;
+      --bg-end: #E9EDF5;
+
+      --glass-bg: rgba(255, 255, 255, 0.75);
+      --glass-bg-strong: rgba(255, 255, 255, 0.90);
+      --glass-dropdown: rgba(255, 255, 255, 0.97);
+      --glass-border: rgba(255, 255, 255, 0.92);
+      --glass-stroke: rgba(15, 23, 42, 0.07);
+      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.055), 0 2px 6px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --text-light: #94A3B8;
+
+      --accent: #267EF0;
+      --accent-soft: rgba(38, 126, 240, 0.10);
+      --profit: #10B981;
+      --profit-soft: rgba(16, 185, 129, 0.11);
+      --loss: #EF4444;
+      --loss-soft: rgba(239, 68, 68, 0.10);
+      --amber: #D97706;
+      --amber-bright: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: "MiSans", "MiSans VF", -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background: linear-gradient(150deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 极柔和流动银白/淡蓝背景光晕 */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.72;
+      will-change: transform;
+      transform: translateZ(0);
+    }
+    .orb-1 {
+      width: 420px; height: 420px; top: -120px; left: -100px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(191, 219, 254, 0.42) 55%, transparent 75%);
+      animation: floatOrbA 18s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 380px; height: 380px; top: 15%; right: -120px;
+      background: radial-gradient(circle, rgba(226, 232, 240, 0.65) 0%, rgba(186, 230, 253, 0.35) 55%, transparent 75%);
+      animation: floatOrbB 22s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 440px; height: 440px; bottom: -140px; left: 20%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.90) 0%, rgba(203, 213, 225, 0.40) 55%, transparent 75%);
+      animation: floatOrbA 25s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes floatOrbA {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(36px, 28px, 0) scale(1.06); }
+    }
+    @keyframes floatOrbB {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-32px, 34px, 0) scale(1.08); }
+    }
+
+    /* 主容器（含安全区适配） */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    }
+
+    /* 纯净白色毛玻璃卡片 */
+    .glass-card {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-shadow);
+      padding: 16px;
+      transition: transform 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth);
+    }
+
+    /* ==========================================================================
+       顶部导航栏（Mobile-First 单手易点）
+       ========================================================================== */
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+    }
+    .topbar-row-1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #267EF0 0%, #60A5FA 100%);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+      box-shadow: 0 6px 14px rgba(38, 126, 240, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .topbar-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-stroke);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.18s var(--ease-spring), background 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+    .pill-btn:active { transform: scale(0.94); }
+    .pill-btn:hover { background: #fff; border-color: rgba(38, 126, 240, 0.35); color: var(--accent); }
+    .pill-badge {
+      min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 99px;
+      background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .topbar-row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 平滑滑动胶囊分段器 */
+    .segmented {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      user-select: none;
+    }
+    .seg-glider {
+      position: absolute;
+      top: 3px; left: 3px; bottom: 3px;
+      border-radius: var(--radius-pill);
+      background: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.09);
+      transition: transform 0.32s var(--ease-spring), width 0.32s var(--ease-spring);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .segmented button {
+      position: relative;
+      z-index: 1;
+      height: 36px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+    .segmented button.active { color: var(--text-main); font-weight: 700; }
+
+    /* ==========================================================================
+       主工作区布局（Mobile-First 单列 -> Desktop 双栏 Bento + 底部通栏）
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .full-span {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    /* 卡片标题 */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .badge.green { background: var(--profit-soft); color: #059669; }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); }
+
+    /* ==========================================================================
+       表单控件与防穿模下拉菜单
+       ========================================================================== */
+    .input-card {
+      overflow: visible;
+      z-index: 20;
+    }
+    .field {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .field:last-child { margin-bottom: 0; }
+    .field.dropdown-active { z-index: 120; }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-prefix {
+      position: absolute;
+      left: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text-main);
+      font-size: 16px; /* >=16px 防止 iOS/安卓输入法自动缩放 */
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -webkit-appearance: none;
+    }
+    textarea {
+      height: auto;
+      padding: 10px 13px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    input.has-prefix { padding-left: 32px; }
+    input:focus, select:focus, textarea:focus {
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(38, 126, 240, 0.14);
+    }
+
+    /* 下拉联想菜单：纯白高不透明度 + 最高层级 z-index: 999，绝不穿模 */
+    .dropdown-panel {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 999;
+      background: var(--glass-dropdown);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(15, 23, 42, 0.10);
+      border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+      max-height: 290px;
+      overflow-y: auto;
+      display: none;
+      padding: 6px;
+    }
+    .dropdown-panel.open {
+      display: block;
+      animation: dropIn 0.2s var(--ease-smooth);
+    }
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .cat-tabs {
+      display: flex;
+      gap: 5px;
+      padding: 4px 4px 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      margin-bottom: 4px;
+    }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid transparent;
+      background: rgba(15, 23, 42, 0.05);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cat-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .dropdown-item:hover, .dropdown-item:active {
+      background: rgba(38, 126, 240, 0.08);
+    }
+    .di-main { font-size: 14px; font-weight: 700; color: var(--text-main); }
+    .di-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* 快捷小按钮与筹码 */
+    .mini-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(15, 23, 42, 0.10);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.18s;
+    }
+    .mini-btn:active { transform: scale(0.94); }
+    .mini-btn.active {
+      background: var(--profit-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #059669;
+    }
+    .mini-btn.accent {
+      background: var(--accent-soft);
+      border-color: rgba(38, 126, 240, 0.25);
+      color: var(--accent);
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip-btn {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease-spring), background 0.15s;
+    }
+    .chip-btn:active { transform: scale(0.93); background: var(--accent-soft); color: var(--accent); }
+
+    /* 价位校验警告条 */
+    .tick-warn {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--loss-soft);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #DC2626;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tick-warn.show { display: flex; }
+    .tick-fix-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #EF4444;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 折叠面板 */
+    .collapse-box {
+      margin-top: 10px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .collapse-trigger {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .collapse-arrow {
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.25s var(--ease-smooth);
+    }
+    .collapse-box.open .collapse-arrow { transform: rotate(180deg); }
+    .collapse-body {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid rgba(15, 23, 42, 0.05);
+    }
+    .collapse-box.open .collapse-body { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .aux-result {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-sub);
+    }
+    .aux-result strong { color: var(--text-main); }
+
+    /* ==========================================================================
+       0% 保本英雄卡片（纯白毛玻璃 + 琥珀金微光徽章）
+       ========================================================================== */
+    .hero-card {
+      padding: 18px 16px;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hero-amber-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.95), rgba(253, 230, 138, 0.65));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #B45309;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.16);
+    }
+    .hero-rule-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .hero-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 12px 0 14px;
+      flex-wrap: wrap;
+    }
+    .hero-price {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #B45309;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .hero-kpi-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .hero-kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .hero-kpi-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       交互式阶梯盈亏点位图卡片
+       ========================================================================== */
+    .chart-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .chart-sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-label input {
+      width: 16px; height: 16px; accent-color: var(--accent); margin: 0;
+    }
+    .custom-steps-row {
+      display: none;
+      margin-bottom: 10px;
+    }
+    .custom-steps-row.show { display: block; }
+
+    /* SVG 曲线画布容器（touch-action: none 保证手机单指拖动顺滑不滚动页面） */
+    .svg-stage {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      padding: 8px 4px 4px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .drag-tip {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* 阶梯柱图 */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 64px 86px 1fr 86px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      transition: transform 0.18s var(--ease-spring), background 0.2s, border-color 0.2s;
+    }
+    .bar-row:active { transform: scale(0.98); }
+    .bar-row.active {
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(38, 126, 240, 0.12);
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s var(--ease-smooth);
+    }
+
+    /* 明细表 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: rgba(255, 255, 255, 0.7);
+    }
+    table.ladder-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 480px;
+    }
+    .ladder-table th {
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.03);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      white-space: nowrap;
+    }
+    .ladder-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ladder-table tr { cursor: pointer; transition: background 0.15s; }
+    .ladder-table tbody tr:hover { background: rgba(38, 126, 240, 0.05); }
+    .ladder-table tbody tr.active { background: rgba(38, 126, 240, 0.10); font-weight: 700; }
+
+    /* ==========================================================================
+       底部通栏：当前点位费用明细
+       ========================================================================== */
+    .detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 20px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .text-profit { color: var(--profit) !important; }
+    .text-loss { color: var(--loss) !important; }
+    .text-amber { color: var(--amber) !important; }
+
+    .fee-columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .fee-panel {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .fee-panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 800;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .fee-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      color: var(--text-sub);
+    }
+    .fee-row span:last-child {
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       弹窗 & Toast
+       ========================================================================== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #fff;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+      padding: 20px;
+      animation: modalPop 0.24s var(--ease-spring);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .close-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.06);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .primary-btn {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .primary-btn:active { transform: scale(0.96); }
+
+    .history-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.03);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      margin-bottom: 8px;
+    }
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .history-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(20px);
+      z-index: 3000;
+      padding: 10px 18px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.22s var(--ease-smooth);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ==========================================================================
+       桌面端（>= 860px）规整双栏 Bento 布局 + 底部通栏
+       ========================================================================== */
+    @media (min-width: 860px) {
+      .app-shell { padding: 20px 22px 36px; }
+      .topbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+      }
+      .topbar-row-1 { flex-wrap: nowrap; }
+      .topbar-row-2 { flex-wrap: nowrap; }
+      .workspace {
+        grid-template-columns: 390px minmax(0, 1fr);
+        align-items: stretch;
+        gap: 16px;
+      }
+      .left-col .input-card { flex: 1; }
+      .detail-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .fee-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-price { font-size: 44px; }
+    }
+
+    /* 小米澎湃OS 自由小窗模式（<= 390px）极致紧凑排版 */
+    @media (max-width: 390px) {
+      .app-shell { padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(22px + env(safe-area-inset-bottom, 0px)); }
+      .glass-card { padding: 13px 12px; border-radius: 18px; }
+      .hero-price { font-size: 32px; }
+      .segmented button { padding: 0 9px; font-size: 12px; }
+      .bar-row { grid-template-columns: 56px 76px 1fr 78px; gap: 6px; padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- 顶部导航栏 -->
+    <header class="glass-card topbar">
+      <div class="topbar-row-1">
+        <div class="brand">
+          <div class="brand-icon">T</div>
+          <div>
+            <div class="brand-title">做T保本与阶梯点位计算器</div>
+            <div class="brand-sub" id="configDateLabel">A/港/美三市场 · 费率基准 2026-12-14</div>
+          </div>
+        </div>
+        <div class="topbar-tools">
+          <button class="pill-btn" type="button" onclick="openModal('fxModal')">💱 汇率</button>
+          <button class="pill-btn" type="button" onclick="saveCurrentHistory()">💾 保存</button>
+          <button class="pill-btn" type="button" onclick="openModal('historyModal')">📜 历史 <span class="pill-badge" id="historyCount">0</span></button>
+        </div>
+      </div>
+
+      <div class="topbar-row-2">
+        <div class="segmented" id="marketSeg">
+          <div class="seg-glider"></div>
+          <button type="button" data-market="CN" class="active">A股 CNY</button>
+          <button type="button" data-market="HK">港股 HKD</button>
+          <button type="button" data-market="US">美股 USD</button>
+        </div>
+        <div class="segmented" id="modeSeg">
+          <div class="seg-glider"></div>
+          <button type="button" data-mode="long" class="active">正T 先买后卖</button>
+          <button type="button" data-mode="short">反T 先卖后买</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主工作区 -->
+    <main class="workspace">
+      <!-- 左栏：标的、券商与持仓成本输入 -->
+      <div class="left-col">
+        <section class="glass-card input-card">
+          <div class="card-header">
+            <h2 class="card-title">🎯 标的与持仓成本</h2>
+            <span class="badge" id="sectorBadge">沪市主板</span>
+          </div>
+
+          <!-- 股票搜索 -->
+          <div class="field" id="stockField">
+            <div class="field-label-row">
+              <label class="field-label" for="stockSearchInput">股票代码 / 名称（支持任意代码）</label>
+              <span class="field-hint" id="taxExemptHint"></span>
+            </div>
+            <input type="text" id="stockSearchInput" autocomplete="off" placeholder="输入代码或简称，如 600519 / 00700 / NVDA" />
+            <div class="dropdown-panel" id="stockDropdown"></div>
+          </div>
+
+          <!-- 券商选择 -->
+          <div class="field" id="brokerField">
+            <div class="field-label-row">
+              <label class="field-label" for="brokerSearchInput">券商费率库（内置48家）</label>
+              <div class="mini-actions">
+                <button type="button" class="mini-btn" id="mian5Btn" onclick="toggleMian5()">免5: 关</button>
+                <button type="button" class="mini-btn accent" onclick="openModal('lookupModal')">🔍 官网查费率</button>
+              </div>
+            </div>
+            <input type="text" id="brokerSearchInput" autocomplete="off" placeholder="搜索券商，如 华泰 / 富途 / 腾达 / 盈透" />
+            <div class="field-hint" id="brokerDescHint" style="margin-top:5px;"></div>
+            <div class="dropdown-panel" id="brokerDropdown"></div>
+          </div>
+
+          <!-- 我的成本价 -->
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label" for="costPriceInput" id="costPriceLabel">我的买入成本价</label>
+              <span class="field-hint" id="tickInfoHint">最小跳动单位 0.01</span>
+            </div>
+            <div class="input-wrap">
+              <span class="input-prefix" id="currencyPrefix">¥</span>
+              <input type="number" id="costPriceInput" class="has-prefix" step="any" inputmode="decimal" value="100" />
+            </div>
+            <div class="tick-warn" id="tickWarnBox">
+              <span id="tickWarnText">价格不符合最小变动价位</span>
+              <button type="button" class="tick-fix-btn" onclick="fixCostPriceTick()">一键修正</button>
+            </div>
+          </div>
+
+          <!-- 交易股数 -->
+          <div class="field">
+            <div class="field-label-row">
+              <label class="field-label" for="sharesInput">交易股数</label>
+              <span class="field-hint" id="marketValueHint">持仓市值 ¥100,000.00</span>
+            </div>
+            <input type="number" id="sharesInput" step="1" inputmode="numeric" value="1000" />
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="setShares(100)">100</button>
+              <button type="button" class="chip-btn" onclick="setShares(500)">500</button>
+              <button type="button" class="chip-btn" onclick="setShares(1000)">1000</button>
+              <button type="button" class="chip-btn" onclick="setShares(2000)">2000</button>
+              <button type="button" class="chip-btn" onclick="setShares(5000)">5000</button>
+            </div>
+          </div>
+
+          <!-- 折叠：微调当前券商费率 -->
+          <div class="collapse-box" id="feeEditCollapse">
+            <button type="button" class="collapse-trigger" onclick="toggleCollapse('feeEditCollapse')">
+              <span>⚙️ 微调当前券商费率 & 自定义保存</span>
+              <span class="collapse-arrow">▼</span>
+            </button>
+            <div class="collapse-body">
+              <div class="grid-2">
+                <div>
+                  <div class="field-label">佣金计费方式</div>
+                  <select id="editCommType">
+                    <option value="percent">按比例 (%)</option>
+                    <option value="perShare">按每股</option>
+                    <option value="fixed">固定每笔</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="field-label">佣金数值</div>
+                  <input type="number" id="editCommVal" step="any" />
+                </div>
+                <div>
+                  <div class="field-label">单边最低佣金</div>
+                  <input type="number" id="editCommMin" step="any" />
+                </div>
+                <div>
+                  <div class="field-label">平台费计费方式</div>
+                  <select id="editPlatType">
+                    <option value="fixed">固定每笔</option>
+                    <option value="perShare">按每股</option>
+                    <option value="percent">按比例 (%)</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="field-label">平台费数值</div>
+                  <input type="number" id="editPlatVal" step="any" />
+                </div>
+                <div>
+                  <div class="field-label">平台费最低</div>
+                  <input type="number" id="editPlatMin" step="any" />
+                </div>
+              </div>
+              <div class="grid-2" style="margin-top:12px; align-items:end;">
+                <div>
+                  <div class="field-label">保存为自定义券商名</div>
+                  <input type="text" id="customBrokerName" placeholder="如：我的华泰免5" />
+                </div>
+                <button type="button" class="primary-btn" onclick="saveCustomBroker()">保存为自定义</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 折叠：辅助工具（目标反推 + 摊薄原持仓成本） -->
+          <div class="collapse-box" id="auxCollapse">
+            <button type="button" class="collapse-trigger" onclick="toggleCollapse('auxCollapse')">
+              <span>🧮 目标净利润反推 & 摊薄原持仓成本</span>
+              <span class="collapse-arrow">▼</span>
+            </button>
+            <div class="collapse-body">
+              <div style="margin-top:10px;">
+                <div class="field-label">目标净利润（当前市场货币）</div>
+                <input type="number" id="targetProfitInput" step="any" placeholder="输入想赚的净利润，如 2000" />
+                <div class="aux-result" id="targetProfitResult">输入目标净利润后，自动反推所需合规挂单价。</div>
+              </div>
+              <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(15,23,42,0.06);">
+                <div class="field-label">摊薄原持仓成本（结合下方当前选中点位）</div>
+                <div class="grid-2">
+                  <div>
+                    <div class="field-hint">原持仓股数</div>
+                    <input type="number" id="origSharesInput" step="1" placeholder="如 2000" />
+                  </div>
+                  <div>
+                    <div class="field-hint">原持仓成本价</div>
+                    <input type="number" id="origCostInput" step="any" placeholder="如 108.5" />
+                  </div>
+                </div>
+                <div class="aux-result" id="diluteResult">输入原持仓股数与成本价，测算做完本次T后的新成本与降幅。</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右栏：0% 保本英雄卡片 + 交互式阶梯盈亏点位图 -->
+      <div class="right-col">
+        <!-- 0% 保本英雄卡片 -->
+        <section class="glass-card hero-card">
+          <div class="hero-top">
+            <span class="hero-amber-badge">⚖️ 0% 刚刚好不亏不挣</span>
+            <span class="hero-rule-note" id="heroActionNote">卖出挂单 ≥ 此价即不亏</span>
+          </div>
+          <div class="hero-main">
+            <div class="hero-price" id="heroBePrice">¥100.08</div>
+            <div class="badge amber" id="heroBeDiffBadge">需涨 +0.08 (+0.08%)</div>
+          </div>
+          <div class="hero-kpis">
+            <div class="hero-kpi-box">
+              <div class="hero-kpi-label">保本往返总费用</div>
+              <div class="hero-kpi-val" id="heroBeFee">¥78.05</div>
+            </div>
+            <div class="hero-kpi-box">
+              <div class="hero-kpi-label">保本点净盈亏（合规价）</div>
+              <div class="hero-kpi-val text-profit" id="heroBeNet">+¥1.95</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 交互式阶梯盈亏点位图 -->
+        <section class="glass-card chart-card">
+          <div class="card-header">
+            <h2 class="card-title">📊 阶梯盈亏点位图</h2>
+            <div class="segmented" id="viewSeg">
+              <div class="seg-glider"></div>
+              <button type="button" data-view="curve" class="active">📈 曲线图</button>
+              <button type="button" data-view="bar">📊 柱图</button>
+              <button type="button" data-view="table">📋 明细表</button>
+            </div>
+          </div>
+
+          <div class="chart-controls">
+            <div class="segmented" id="presetSeg">
+              <div class="seg-glider"></div>
+              <button type="button" data-preset="step5" class="active">5% 步进</button>
+              <button type="button" data-preset="fine">短线精细</button>
+              <button type="button" data-preset="custom">自定义</button>
+            </div>
+            <div class="segmented" id="basisSeg">
+              <div class="seg-glider"></div>
+              <button type="button" data-basis="cost" class="active">按投入总成本</button>
+              <button type="button" data-basis="mv">按纯市值</button>
+            </div>
+          </div>
+
+          <div class="chart-sub-bar">
+            <label class="check-label">
+              <input type="checkbox" id="includeLossCheck" checked />
+              含 -5% / -10% 止损档
+            </label>
+            <span id="chartStatusHint" style="font-weight:600; color:var(--accent);">当前选中：+5%</span>
+          </div>
+
+          <div class="custom-steps-row" id="customStepsRow">
+            <input type="text" id="customStepsInput" value="-5, 0, 2, 4, 6, 8, 12, 20" placeholder="逗号分隔百分比，如 -5, 0, 3, 5, 10, 15" />
+          </div>
+
+          <!-- 视图1：原生 SVG 可实时拖拽曲线图 -->
+          <div id="viewCurveWrap">
+            <div class="svg-stage" id="svgStage">
+              <svg id="profitSvg" viewBox="0 0 640 270" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="drag-tip">👆 按住曲线左右拖动可实时按最小价位测算任意点位，轻点节点自动吸附</div>
+          </div>
+
+          <!-- 视图2：阶梯柱图 -->
+          <div id="viewBarWrap" style="display:none;">
+            <div class="bar-list" id="barList"></div>
+          </div>
+
+          <!-- 视图3：明细表 -->
+          <div id="viewTableWrap" style="display:none;">
+            <div class="table-wrap">
+              <table class="ladder-table">
+                <thead>
+                  <tr>
+                    <th>档位</th>
+                    <th>理论价</th>
+                    <th>合规挂单价</th>
+                    <th>往返费用</th>
+                    <th>预计净盈亏</th>
+                  </tr>
+                </thead>
+                <tbody id="ladderTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 底部通栏：当前点位费用明细 -->
+      <section class="glass-card full-span">
+        <div class="card-header">
+          <h2 class="card-title">🧾 当前点位费用明细</h2>
+          <span class="badge" id="detailTagBadge">+5% 档位</span>
+        </div>
+
+        <div class="detail-metrics">
+          <div class="metric-box">
+            <div class="metric-label" id="detailPriceLabel">合规卖出挂单价</div>
+            <div class="metric-val" id="detailPriceVal">¥105.08</div>
+            <div class="metric-sub" id="detailPriceSub">相对成本 +5.08 (+5.08%)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">预计净盈亏（扣除全部费用）</div>
+            <div class="metric-val text-profit" id="detailNetVal">+¥5,001.39</div>
+            <div class="metric-sub" id="detailFxSub">≈ HK$5,436.29 · $694.64</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">实际净盈亏率</div>
+            <div class="metric-val text-profit" id="detailPctVal">+5.00%</div>
+            <div class="metric-sub" id="detailBasisSub">按投入总成本口径</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">往返总费用</div>
+            <div class="metric-val" id="detailTotalFeeVal">¥78.61</div>
+            <div class="metric-sub" id="detailFeeRatioSub">占成交额 0.038%</div>
+          </div>
+        </div>
+
+        <div class="fee-columns">
+          <div class="fee-panel">
+            <div class="fee-panel-title">
+              <span>📥 买入环节费用</span>
+              <span id="buyFeeTotalLabel">¥14.00</span>
+            </div>
+            <div id="buyFeeRows"></div>
+          </div>
+          <div class="fee-panel">
+            <div class="fee-panel-title">
+              <span>📤 卖出环节费用</span>
+              <span id="sellFeeTotalLabel">¥64.61</span>
+            </div>
+            <div id="sellFeeRows"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 弹窗1：汇率设置 -->
+  <div class="modal-mask" id="fxModal" onclick="maskClose(event, 'fxModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">💱 三币种汇率设置</h3>
+        <button type="button" class="close-btn" onclick="closeModal('fxModal')">×</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="field-label">美元 / 人民币 (USD/CNY)</div>
+          <input type="number" id="fxUsdCny" step="0.0001" />
+        </div>
+        <div>
+          <div class="field-label">港币 / 人民币 (HKD/CNY)</div>
+          <input type="number" id="fxHkdCny" step="0.0001" />
+        </div>
+      </div>
+      <div class="aux-result" id="fxAutoPreview" style="margin-top:12px;">自动推算：1 USD ≈ 7.8000 HKD</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="pill-btn" onclick="resetFx()">恢复默认</button>
+        <button type="button" class="primary-btn" onclick="saveFx()">保存并应用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗2：历史记录与 CSV 导出 -->
+  <div class="modal-mask" id="historyModal" onclick="maskClose(event, 'historyModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">📜 本地计算历史</h3>
+        <button type="button" class="close-btn" onclick="closeModal('historyModal')">×</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button type="button" class="primary-btn" onclick="exportHistoryCSV()">⬇️ 导出 CSV (Excel)</button>
+        <button type="button" class="pill-btn" onclick="clearAllHistory()">🗑️ 清空全部</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗3：官网查费率 & 智能粘贴解析 -->
+  <div class="modal-mask" id="lookupModal" onclick="maskClose(event, 'lookupModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">🔍 官网查费率 & 智能粘贴解析</h3>
+        <button type="button" class="close-btn" onclick="closeModal('lookupModal')">×</button>
+      </div>
+      <div class="field">
+        <div class="field-label">1. 输入券商名称一键搜索官网收费标准</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="lookupBrokerName" placeholder="如：腾达证券 / 华泰证券" />
+          <button type="button" class="primary-btn" style="white-space:nowrap;" onclick="jumpSearchBroker()">去搜索</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">2. 粘贴官网费率说明文字，自动提取佣金与平台费</div>
+        <textarea id="lookupPasteText" rows="4" placeholder="例如：港股佣金0.03%最低3港元，平台费15港元/笔；或 A股佣金万1.2免5"></textarea>
+      </div>
+      <div class="aux-result" id="lookupParsePreview">粘贴文字后点击下方「智能解析并应用」。</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="primary-btn" onclick="parseAndApplyFeeText()">✨ 智能解析并应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    /* ==========================================================================
+       【集中配置区】所有费率、汇率、最小变动价位、券商库、股票库均在此处维护
+       ========================================================================== */
+    const APP_CONFIG = {
+      updatedAt: "2026-12-14",
+
+      // 默认三币种汇率（可在右上角弹窗实时修改并保存在本地）
+      defaultFx: {
+        USD_CNY: 7.20,
+        HKD_CNY: 0.92
+      },
+
+      // 各市场货币与法定费用规则
+      markets: {
+        CN: {
+          name: "A股",
+          currency: "CNY",
+          symbol: "¥",
+          // A股法定费用：卖出单边印花税 0.05%，双边过户费 0.001%（ETF/LOF 双免）
+          stampDutySellPct: 0.05,
+          transferFeePct: 0.001,
+          defaultTickStock: 0.01,
+          defaultTickEtf: 0.001
+        },
+        HK: {
+          name: "港股",
+          currency: "HKD",
+          symbol: "HK$",
+          // 港股法定费用：双边印花税 0.1%（向上取整至1港币，ETF/REIT免征）
+          stampDutyPct: 0.1,
+          sfcLevyPct: 0.0027,      // 证监会交易征费
+          hkexFeePct: 0.00565,     // 港交所交易费
+          afrcLevyPct: 0.00015,    // 财汇局交易征费
+          ccassFeePct: 0.0042,     // 中央结算交收费（双边无上下限）
+          // 港股按价格区间分段的最小变动价位表
+          tickTable: [
+            { max: 0.25, tick: 0.001 },
+            { max: 0.50, tick: 0.005 },
+            { max: 10.00, tick: 0.01 },
+            { max: 20.00, tick: 0.02 },
+            { max: 100.00, tick: 0.05 },
+            { max: 200.00, tick: 0.10 },
+            { max: 500.00, tick: 0.20 },
+            { max: 1000.00, tick: 0.50 },
+            { max: 2000.00, tick: 1.00 },
+            { max: 5000.00, tick: 2.00 },
+            { max: Infinity, tick: 5.00 }
+          ]
+        },
+        US: {
+          name: "美股",
+          currency: "USD",
+          symbol: "$",
+          // 美股法定费用：卖出单边 SEC 费 $20.60/百万美元（最低$0.01），卖出单边 FINRA TAF $0.000166/股（上限$8.30）
+          secFeePerMillion: 20.60,
+          secFeeMin: 0.01,
+          finraTafPerShare: 0.000166,
+          finraTafMax: 8.30,
+          defaultClearPerShare: 0.003
+        }
+      },
+
+      // 主流券商费率库（共48家：A股15家 + 港美股33家）
+      // commType / platType: "percent"(百分比) | "perShare"(每股) | "fixed"(固定每笔)
+      brokers: [
+        // 【A股券商 15家】
+        { id: "cn_ht", name: "华泰证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.3(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.013, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_zx", name: "中信证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_dfcf", name: "东方财富", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_gtja", name: "国泰君安", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_yh", name: "中国银河", mkt: ["CN"], cat: "cn", desc: "A股默认万1.2(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.012, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_gj", name: "国金证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.2(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.012, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_fz", name: "方正证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.2(最低5元，可开免5)", CN: { commType: "percent", commVal: 0.012, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_zs", name: "招商证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_gf", name: "广发证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_htong", name: "海通证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_swhy", name: "申万宏源", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_pa", name: "平安证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_zj", name: "中金财富", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_xy", name: "兴业证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "cn_gd", name: "光大证券", mkt: ["CN"], cat: "cn", desc: "A股默认万1.5(最低5元)", CN: { commType: "percent", commVal: 0.015, commMin: 5, platType: "fixed", platVal: 0, platMin: 0 } },
+
+        // 【港美股互联网券商】
+        { id: "futu", name: "富途牛牛 (Futu)", mkt: ["HK", "US"], cat: "internet", desc: "港股免佣+15HKD平台费；美股$0.0049/股+$0.005/股平台费", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.0049, commMin: 0.99, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "longbridge", name: "长桥证券 (Longbridge)", mkt: ["HK", "US"], cat: "internet", desc: "港股终生免佣+15HKD平台费；美股免佣+$0.005/股平台费(最低$1)", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0, commMin: 0, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "tiger", name: "老虎证券 (Tiger)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.029%+15HKD平台费；美股$0.0039/股+$0.005/股平台费", HK: { commType: "percent", commVal: 0.029, commMin: 0, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.0039, commMin: 0.99, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "vbkr", name: "华盛证券 (Valuable)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%(最低3HKD)+15HKD平台费；美股$0.0049/股+$0.005/股平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.0049, commMin: 0.99, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "webull", name: "微牛证券 (Webull)", mkt: ["HK", "US"], cat: "internet", desc: "港股免佣+10HKD平台费；美股0佣金0平台费", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 10, platMin: 10 }, US: { commType: "perShare", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "usmart", name: "盈立证券 (uSMART)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%(最低3HKD)+12HKD平台费；美股$0.0049/股+$0.005/股平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 12, platMin: 12 }, US: { commType: "perShare", commVal: 0.0049, commMin: 0.99, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "zunjia", name: "尊嘉金融 (Zunjia)", mkt: ["HK", "US"], cat: "internet", desc: "港股0佣+1HKD平台费；美股$0.01/股(最低$1)", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 1, platMin: 1 }, US: { commType: "perShare", commVal: 0.01, commMin: 1, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "tengda", name: "腾达证券 (Tengda)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%(最低3HKD)+15HKD平台费；美股$0.005/股(最低$1)+$1平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.005, commMin: 1, platType: "fixed", platVal: 1, platMin: 1, clearPerShare: 0.003 } },
+        { id: "fosun", name: "复星国际证券 (Fosun)", mkt: ["HK", "US"], cat: "internet", desc: "港股免佣+15HKD平台费；美股$0.0049/股+$0.005/股平台费", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.0049, commMin: 0.99, platType: "perShare", platVal: 0.005, platMin: 1, clearPerShare: 0.003 } },
+        { id: "bbae", name: "必贝证券 (BBAE)", mkt: ["US"], cat: "us0", desc: "美股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "moomoo", name: "Moomoo (海外版)", mkt: ["HK", "US"], cat: "internet", desc: "美股0佣金+$0.99平台费；港股0.03%+15HKD平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0.99, platMin: 0.99, clearPerShare: 0.003 } },
+        { id: "snowball", name: "雪盈证券 (Snowball)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%(最低18HKD)；美股$0.003/股(最低$0.99)", HK: { commType: "percent", commVal: 0.03, commMin: 18, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.003, commMin: 0.99, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "rockflow", name: "奇点证券 (RockFlow)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%+15HKD平台费；美股$0.0049/股+$1平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.0049, commMin: 0.99, platType: "fixed", platVal: 1, platMin: 1, clearPerShare: 0.003 } },
+        { id: "eddid", name: "艾德证券 (Eddid)", mkt: ["HK", "US"], cat: "internet", desc: "港股0.03%(最低3HKD)+15HKD平台费；美股$0.005/股(最低$1.99)", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.005, commMin: 1.99, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "huatai_hk", name: "涨乐全球通 (华泰国际)", mkt: ["HK", "US"], cat: "internet", desc: "港股0佣+15HKD平台费(会员免)；美股$0.005/股+$1平台费", HK: { commType: "percent", commVal: 0, commMin: 0, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.005, commMin: 1, platType: "fixed", platVal: 1, platMin: 1, clearPerShare: 0.003 } },
+
+        // 【国际与美国本土0佣券商】
+        { id: "ibkr_pro", name: "盈透证券 (IBKR Pro)", mkt: ["HK", "US"], cat: "us0", desc: "港股0.08%(最低18HKD)；美股$0.005/股(最低$1)", HK: { commType: "percent", commVal: 0.08, commMin: 18, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.005, commMin: 1, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "schwab", name: "嘉信理财 (Charles Schwab)", mkt: ["US"], cat: "us0", desc: "美股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "firstrade", name: "第一证券 (Firstrade)", mkt: ["US"], cat: "us0", desc: "美股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "robinhood", name: "Robinhood", mkt: ["US"], cat: "us0", desc: "美股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "fidelity", name: "富达投资 (Fidelity)", mkt: ["US"], cat: "us0", desc: "美股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "tastytrade", name: "Tastytrade", mkt: ["US"], cat: "us0", desc: "美股正股0佣金0平台费", US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+
+        // 【香港传统老牌券商】
+        { id: "bsgroup", name: "耀才证券 (Bright Smart)", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.0668%(最低50HKD)；美股$0.008/股(最低$1.88)", HK: { commType: "percent", commVal: 0.0668, commMin: 50, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.008, commMin: 1.88, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "chief", name: "致富证券 (Chief)", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.0675%(最低40HKD)；美股$0.01/股(最低$2.5)", HK: { commType: "percent", commVal: 0.0675, commMin: 40, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.01, commMin: 2.5, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "phillip", name: "辉立证券 (Phillip)", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.08%(最低50HKD)；美股0.08%(最低$8)", HK: { commType: "percent", commVal: 0.08, commMin: 50, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "percent", commVal: 0.08, commMin: 8, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "soochow_hk", name: "东吴证券(香港)", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.03%(最低15HKD)；美股$0.005/股(最低$1.5)", HK: { commType: "percent", commVal: 0.03, commMin: 15, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.005, commMin: 1.5, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "gtja_hk", name: "国泰君安国际", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.05%(最低25HKD)；美股$0.01/股(最低$2.9)", HK: { commType: "percent", commVal: 0.05, commMin: 25, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "perShare", commVal: 0.01, commMin: 2.9, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0.003 } },
+        { id: "cmb_hk", name: "招银国际 (CMBI)", mkt: ["HK", "US"], cat: "hk_trad", desc: "港股0.03%(最低3HKD)+15HKD平台费；美股$0.005/股+$1平台费", HK: { commType: "percent", commVal: 0.03, commMin: 3, platType: "fixed", platVal: 15, platMin: 15 }, US: { commType: "perShare", commVal: 0.005, commMin: 1, platType: "fixed", platVal: 1, platMin: 1, clearPerShare: 0.003 } },
+
+        // 【香港银行与港股通】
+        { id: "hsbc_hk", name: "汇丰银行 (HSBC HK)", mkt: ["HK", "US"], cat: "bank", desc: "港股0.25%(最低100HKD)；美股$18/笔", HK: { commType: "percent", commVal: 0.25, commMin: 100, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "fixed", commVal: 18, commMin: 18, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "bochk", name: "中银香港 (BOCHK)", mkt: ["HK", "US"], cat: "bank", desc: "港股0.18%(最低80HKD)；美股$18/笔", HK: { commType: "percent", commVal: 0.18, commMin: 80, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "fixed", commVal: 18, commMin: 18, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "sc_hk", name: "渣打银行 (Standard Chartered)", mkt: ["HK", "US"], cat: "bank", desc: "港股0.2%(无最低佣金)；美股0.2%", HK: { commType: "percent", commVal: 0.20, commMin: 0, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "percent", commVal: 0.20, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "hangseng", name: "恒生银行 (Hang Seng)", mkt: ["HK"], cat: "bank", desc: "港股0.25%(最低100HKD)", HK: { commType: "percent", commVal: 0.25, commMin: 100, platType: "fixed", platVal: 0, platMin: 0 } },
+        { id: "hsbc_trade25", name: "汇丰 Trade25", mkt: ["HK", "US"], cat: "bank", desc: "港股/美股 0佣金(月费制内)", HK: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0 }, US: { commType: "fixed", commVal: 0, commMin: 0, platType: "fixed", platVal: 0, platMin: 0, clearPerShare: 0 } },
+        { id: "ggt", name: "港股通 (内地券商)", mkt: ["HK"], cat: "bank", desc: "港股通默认万1.5(最低5元等值，无平台费)", HK: { commType: "percent", commVal: 0.015, commMin: 5.4, platType: "fixed", platVal: 0, platMin: 0 } }
+      ],
+
+      // 常用标的库（约60只热门 A/港/美股及 ETF）
+      stocks: [
+        // A股
+        { mkt: "CN", code: "600519", name: "贵州茅台", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "300750", name: "宁德时代", sector: "创业板", isEtf: false },
+        { mkt: "CN", code: "002594", name: "比亚迪", sector: "深市主板", isEtf: false },
+        { mkt: "CN", code: "601318", name: "中国平安", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "600036", name: "招商银行", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "300059", name: "东方财富", sector: "创业板", isEtf: false },
+        { mkt: "CN", code: "688981", name: "中芯国际", sector: "科创板", isEtf: false },
+        { mkt: "CN", code: "688256", name: "寒武纪", sector: "科创板", isEtf: false },
+        { mkt: "CN", code: "601138", name: "工业富联", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "000858", name: "五粮液", sector: "深市主板", isEtf: false },
+        { mkt: "CN", code: "600900", name: "长江电力", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "601899", name: "紫金矿业", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "002475", name: "立讯精密", sector: "深市主板", isEtf: false },
+        { mkt: "CN", code: "600030", name: "中信证券", sector: "沪市主板", isEtf: false },
+        { mkt: "CN", code: "510300", name: "沪深300ETF", sector: "场内ETF", isEtf: true },
+        { mkt: "CN", code: "510050", name: "上证50ETF", sector: "场内ETF", isEtf: true },
+        { mkt: "CN", code: "588000", name: "科创50ETF", sector: "场内ETF", isEtf: true },
+        { mkt: "CN", code: "159915", name: "创业板ETF", sector: "场内ETF", isEtf: true },
+        { mkt: "CN", code: "513050", name: "中概互联ETF", sector: "场内ETF", isEtf: true },
+        { mkt: "CN", code: "512480", name: "半导体ETF", sector: "场内ETF", isEtf: true },
+        // 港股
+        { mkt: "HK", code: "00700", name: "腾讯控股", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "09988", name: "阿里巴巴-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "03690", name: "美团-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "01810", name: "小米集团-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "09618", name: "京东集团-SW", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "01211", name: "比亚迪股份", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "00981", name: "中芯国际", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "00883", name: "中国海洋石油", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "00005", name: "汇丰控股", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "02015", name: "理想汽车-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "09868", name: "小鹏汽车-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "01024", name: "快手-W", sector: "港股主板", isEtf: false, isReit: false },
+        { mkt: "HK", code: "02800", name: "盈富基金", sector: "港股ETF", isEtf: true, isReit: false },
+        { mkt: "HK", code: "03033", name: "南方恒生科技", sector: "港股ETF", isEtf: true, isReit: false },
+        { mkt: "HK", code: "02828", name: "恒生中国企业", sector: "港股ETF", isEtf: true, isReit: false },
+        { mkt: "HK", code: "07226", name: "南方两倍看多恒科", sector: "港股ETF", isEtf: true, isReit: false },
+        { mkt: "HK", code: "00823", name: "领展房产基金", sector: "港股REIT", isEtf: false, isReit: true },
+        // 美股
+        { mkt: "US", code: "NVDA", name: "英伟达 NVIDIA", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "AAPL", name: "苹果 Apple", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "TSLA", name: "特斯拉 Tesla", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "MSFT", name: "微软 Microsoft", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "AMZN", name: "亚马逊 Amazon", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "GOOGL", name: "谷歌 Alphabet", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "META", name: "Meta Platforms", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "AMD", name: "超威半导体 AMD", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "BABA", name: "阿里巴巴 ADR", sector: "NYSE", isEtf: false },
+        { mkt: "US", code: "PDD", name: "拼多多 PDD", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "TSM", name: "台积电 TSM", sector: "NYSE", isEtf: false },
+        { mkt: "US", code: "COIN", name: "Coinbase", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "PLTR", name: "Palantir", sector: "NASDAQ", isEtf: false },
+        { mkt: "US", code: "SPY", name: "标普500 ETF", sector: "美股ETF", isEtf: true },
+        { mkt: "US", code: "QQQ", name: "纳指100 ETF", sector: "美股ETF", isEtf: true },
+        { mkt: "US", code: "TQQQ", name: "三倍做多纳指", sector: "美股ETF", isEtf: true },
+        { mkt: "US", code: "SQQQ", name: "三倍做空纳指", sector: "美股ETF", isEtf: true },
+        { mkt: "US", code: "SOXL", name: "三倍做多半导体", sector: "美股ETF", isEtf: true }
+      ]
+    };
+
+    /* ==========================================================================
+       应用状态管理
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      FX: "tcalc_fx_v3",
+      HISTORY: "tcalc_history_v3",
+      CUSTOM_BROKERS: "tcalc_custom_brokers_v3"
+    };
+
+    const state = {
+      market: "CN",
+      mode: "long",       // "long"(正T 先买后卖) | "short"(反T 先卖后买)
+      viewMode: "curve",  // "curve" | "bar" | "table"
+      presetMode: "step5",// "step5" | "fine" | "custom"
+      returnBasis: "cost",// "cost"(投入总成本) | "mv"(纯市值)
+      includeLoss: true,
+      cnMian5: false,
+      brokerCat: "all",
+      stock: APP_CONFIG.stocks[0],
+      brokerId: "cn_ht",
+      feeOverride: null,
+      fx: { ...APP_CONFIG.defaultFx },
+      customBrokers: [],
+      history: [],
+      selectedPct: 5,
+      customDragPoint: null, // 拖拽产生的自定义点位对象
+      ladderRows: [],
+      beData: null,
+      svgPoints: [],
+      svgBounds: null
+    };
+
+    /* ==========================================================================
+       工具函数
+       ========================================================================== */
+    function triggerHaptic(ms = 8) {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(ms);
+        }
+      } catch (e) {}
+    }
+
+    function roundTo(num, dec = 2) {
+      const f = Math.pow(10, dec);
+      return Math.round((num + Number.EPSILON) * f) / f;
+    }
+
+    function fmtNum(num, dec = 2) {
+      if (!isFinite(num)) return "0.00";
+      return Number(num).toLocaleString("zh-CN", {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function getSymbol(mkt = state.market) {
+      return APP_CONFIG.markets[mkt].symbol;
+    }
+
+    function getPriceDecimals(price, mkt = state.market) {
+      const tick = getTickSize(price, mkt);
+      if (tick < 0.001) return 4;
+      if (tick < 0.01) return 3;
+      return 2;
+    }
+
+    function fmtPrice(price, mkt = state.market) {
+      return getSymbol(mkt) + fmtNum(price, getPriceDecimals(price, mkt));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    /* ==========================================================================
+       最小变动价位与板块识别
+       ========================================================================== */
+    function detectStockMeta(codeRaw, mkt) {
+      const code = String(codeRaw || "").trim().toUpperCase();
+      const found = APP_CONFIG.stocks.find(s => s.mkt === mkt && s.code.toUpperCase() === code);
+      if (found) return { ...found };
+
+      if (mkt === "CN") {
+        if (/^(51|56|58|159|16)/.test(code)) return { mkt, code, name: "自定义ETF", sector: "场内ETF", isEtf: true };
+        if (/^688/.test(code)) return { mkt, code, name: "自定义科创", sector: "科创板", isEtf: false };
+        if (/^30/.test(code)) return { mkt, code, name: "自定义创业", sector: "创业板", isEtf: false };
+        if (/^[84]/.test(code)) return { mkt, code, name: "自定义北交", sector: "北交所", isEtf: false };
+        if (/^00/.test(code)) return { mkt, code, name: "自定义深市", sector: "深市主板", isEtf: false };
+        return { mkt, code: code || "600000", name: "自定义沪市", sector: "沪市主板", isEtf: false };
+      }
+      if (mkt === "HK") {
+        const isEtf = /^(028|030|031|072|073|075)/.test(code);
+        const isReit = /^(00823|00405|00778|02778)/.test(code);
+        return {
+          mkt, code: code || "00700", name: "自定义港股",
+          sector: isEtf ? "港股ETF" : (isReit ? "港股REIT" : "港股主板"),
+          isEtf, isReit
+        };
+      }
+      return { mkt, code: code || "AAPL", name: "自定义美股", sector: "美股", isEtf: false };
+    }
+
+    function getTickSize(price, mkt = state.market) {
+      const p = Math.max(0.0001, Number(price) || 1);
+      if (mkt === "CN") {
+        return state.stock.isEtf ? APP_CONFIG.markets.CN.defaultTickEtf : APP_CONFIG.markets.CN.defaultTickStock;
+      }
+      if (mkt === "HK") {
+        for (const row of APP_CONFIG.markets.HK.tickTable) {
+          if (p <= row.max) return row.tick;
+        }
+        return 5.0;
+      }
+      return p >= 1 ? 0.01 : 0.0001;
+    }
+
+    function alignPriceToTick(price, dir = "nearest", mkt = state.market) {
+      const p = Math.max(0.0001, Number(price) || 0.01);
+      const tick = getTickSize(p, mkt);
+      const ratio = p / tick;
+      let aligned;
+      if (dir === "up") aligned = Math.ceil(ratio - 1e-9) * tick;
+      else if (dir === "down") aligned = Math.floor(ratio + 1e-9) * tick;
+      else aligned = Math.round(ratio) * tick;
+      return roundTo(Math.max(tick, aligned), 4);
+    }
+
+    function isValidTick(price, mkt = state.market) {
+      const tick = getTickSize(price, mkt);
+      const rem = Math.abs(price / tick - Math.round(price / tick));
+      return rem < 1e-5;
+    }
+
+    /* ==========================================================================
+       券商费率获取与精确费用计算引擎
+       ========================================================================== */
+    function getAllBrokers() {
+      return [...state.customBrokers, ...APP_CONFIG.brokers];
+    }
+
+    function getCurrentBroker() {
+      const list = getAllBrokers();
+      return list.find(b => b.id === state.brokerId) || list.find(b => b.mkt.includes(state.market)) || list[0];
+    }
+
+    function getActiveFeeParams() {
+      if (state.feeOverride) return { ...state.feeOverride };
+      const b = getCurrentBroker();
+      const cfg = b[state.market] || { commType: "percent", commVal: 0.02, commMin: 0, platType: "fixed", platVal: 0, platMin: 0 };
+      const res = { ...cfg };
+      if (state.market === "CN" && state.cnMian5) {
+        res.commMin = 0;
+      }
+      return res;
+    }
+
+    function calcSingleSideFee(side, price, shares, feeParams, mkt = state.market) {
+      const amount = price * shares;
+      const items = [];
+      let total = 0;
+
+      // 1. 券商佣金
+      let comm = 0;
+      if (feeParams.commType === "percent") comm = amount * (feeParams.commVal / 100);
+      else if (feeParams.commType === "perShare") comm = shares * feeParams.commVal;
+      else comm = feeParams.commVal;
+      if (feeParams.commMin > 0) comm = Math.max(comm, feeParams.commMin);
+      comm = roundTo(comm, 2);
+      items.push({ name: "券商佣金", val: comm });
+      total += comm;
+
+      // 2. 平台费
+      let plat = 0;
+      if (feeParams.platVal > 0 || feeParams.platMin > 0) {
+        if (feeParams.platType === "percent") plat = amount * (feeParams.platVal / 100);
+        else if (feeParams.platType === "perShare") plat = shares * feeParams.platVal;
+        else plat = feeParams.platVal;
+        if (feeParams.platMin > 0) plat = Math.max(plat, feeParams.platMin);
+        plat = roundTo(plat, 2);
+        items.push({ name: "平台使用费", val: plat });
+        total += plat;
+      }
+
+      // 3. 市场法定规费
+      if (mkt === "CN") {
+        const mc = APP_CONFIG.markets.CN;
+        const isEtf = !!state.stock.isEtf;
+        const transfer = isEtf ? 0 : roundTo(amount * (mc.transferFeePct / 100), 2);
+        items.push({ name: isEtf ? "过户费 (ETF免征)" : "过户费 (0.001%)", val: transfer });
+        total += transfer;
+
+        if (side === "sell") {
+          const stamp = isEtf ? 0 : roundTo(amount * (mc.stampDutySellPct / 100), 2);
+          items.push({ name: isEtf ? "印花税 (ETF免征)" : "印花税 (卖出0.05%)", val: stamp });
+          total += stamp;
+        }
+      } else if (mkt === "HK") {
+        const mc = APP_CONFIG.markets.HK;
+        const exempt = !!(state.stock.isEtf || state.stock.isReit);
+        const stamp = exempt ? 0 : Math.ceil(amount * (mc.stampDutyPct / 100));
+        items.push({ name: exempt ? "印花税 (ETF/REIT免征)" : "印花税 (0.1%向上取整)", val: stamp });
+        total += stamp;
+
+        const sfc = roundTo(amount * (mc.sfcLevyPct / 100), 2);
+        const hkex = roundTo(amount * (mc.hkexFeePct / 100), 2);
+        const afrc = roundTo(amount * (mc.afrcLevyPct / 100), 2);
+        const ccass = roundTo(amount * (mc.ccassFeePct / 100), 2);
+        items.push({ name: "证监会征费 (0.0027%)", val: sfc });
+        items.push({ name: "港交所交易费 (0.00565%)", val: hkex });
+        items.push({ name: "财汇局征费 (0.00015%)", val: afrc });
+        items.push({ name: "交收费 (0.0042%)", val: ccass });
+        total += sfc + hkex + afrc + ccass;
+      } else if (mkt === "US") {
+        const mc = APP_CONFIG.markets.US;
+        const clearRate = feeParams.clearPerShare != null ? feeParams.clearPerShare : mc.defaultClearPerShare;
+        if (clearRate > 0) {
+          const clearFee = roundTo(shares * clearRate, 2);
+          items.push({ name: `交收费 ($${clearRate}/股)`, val: clearFee });
+          total += clearFee;
+        }
+        if (side === "sell") {
+          const sec = roundTo(Math.max(mc.secFeeMin, (amount / 1e6) * mc.secFeePerMillion), 2);
+          const taf = roundTo(Math.min(mc.finraTafMax, shares * mc.finraTafPerShare), 2);
+          items.push({ name: "SEC 规费 (卖出)", val: sec });
+          items.push({ name: "FINRA TAF (卖出)", val: taf });
+          total += sec + taf;
+        }
+      }
+
+      return { total: roundTo(total, 2), items };
+    }
+
+    // 计算一笔完整往返做T的盈亏
+    function calcRoundTrip(costPrice, targetPrice, shares, feeParams) {
+      const buyPrice = state.mode === "long" ? costPrice : targetPrice;
+      const sellPrice = state.mode === "long" ? targetPrice : costPrice;
+      const buyFee = calcSingleSideFee("buy", buyPrice, shares, feeParams);
+      const sellFee = calcSingleSideFee("sell", sellPrice, shares, feeParams);
+      const totalFee = roundTo(buyFee.total + sellFee.total, 2);
+      const grossProfit = (sellPrice - buyPrice) * shares;
+      const netProfit = roundTo(grossProfit - totalFee, 2);
+
+      const baseMv = costPrice * shares;
+      const baseCost = state.mode === "long" ? (baseMv + buyFee.total) : (baseMv + sellFee.total);
+      const denom = state.returnBasis === "cost" ? baseCost : baseMv;
+      const netPct = denom > 0 ? (netProfit / denom) * 100 : 0;
+
+      return {
+        buyPrice, sellPrice, targetPrice,
+        buyFee, sellFee, totalFee,
+        grossProfit, netProfit, netPct,
+        baseMv, baseCost
+      };
+    }
+
+    // 二分法反推达到目标净盈亏的理论价格
+    function solvePriceForTargetNet(costPrice, shares, targetNet, feeParams) {
+      let lo = 0.0001;
+      let hi = Math.max(costPrice * 5, costPrice + 500);
+      for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        const res = calcRoundTrip(costPrice, mid, shares, feeParams);
+        if (state.mode === "long") {
+          if (res.netProfit < targetNet) lo = mid;
+          else hi = mid;
+        } else {
+          if (res.netProfit < targetNet) hi = mid;
+          else lo = mid;
+        }
+      }
+      return (lo + hi) / 2;
+    }
+
+    function convertCurrencyText(amount, mkt = state.market) {
+      const { USD_CNY, HKD_CNY } = state.fx;
+      const USD_HKD = USD_CNY / HKD_CNY;
+      let cny = amount, hkd = amount, usd = amount;
+      if (mkt === "CN") {
+        hkd = amount / HKD_CNY;
+        usd = amount / USD_CNY;
+        return `≈ HK$${fmtNum(hkd, 2)} · $${fmtNum(usd, 2)}`;
+      } else if (mkt === "HK") {
+        cny = amount * HKD_CNY;
+        usd = amount / USD_HKD;
+        return `≈ ¥${fmtNum(cny, 2)} · $${fmtNum(usd, 2)}`;
+      } else {
+        cny = amount * USD_CNY;
+        hkd = amount * USD_HKD;
+        return `≈ ¥${fmtNum(cny, 2)} · HK$${fmtNum(hkd, 2)}`;
+      }
+    }
+
+    /* ==========================================================================
+       主计算与 UI 渲染
+       ========================================================================== */
+    function getLadderPcts() {
+      let list = [];
+      if (state.presetMode === "step5") {
+        list = [0, 5, 10, 15, 20, 25, 30, 40, 50];
+      } else if (state.presetMode === "fine") {
+        list = [0, 1, 2, 3, 5, 8, 10, 15];
+      } else {
+        const raw = document.getElementById("customStepsInput").value;
+        list = raw.split(/[,，\s]+/).map(Number).filter(n => isFinite(n));
+        if (!list.includes(0)) list.push(0);
+      }
+      if (state.includeLoss && state.presetMode !== "custom") {
+        list = [-10, -5, ...list];
+      }
+      return [...new Set(list)].sort((a, b) => a - b);
+    }
+
+    function recalcAll() {
+      const costPrice = parseFloat(document.getElementById("costPriceInput").value) || 0;
+      const shares = Math.max(1, parseInt(document.getElementById("sharesInput").value, 10) || 0);
+      const feeParams = getActiveFeeParams();
+
+      // 更新提示信息
+      document.getElementById("currencyPrefix").textContent = getSymbol();
+      document.getElementById("costPriceLabel").textContent = state.mode === "long" ? "我的买入成本价" : "我的卖出成本价";
+      document.getElementById("marketValueHint").textContent = `持仓市值 ${getSymbol()}${fmtNum(costPrice * shares, 2)}`;
+      const curTick = getTickSize(costPrice || 1);
+      document.getElementById("tickInfoHint").textContent = `最小跳动单位 ${curTick}`;
+
+      // 校验最小变动价位
+      const warnBox = document.getElementById("tickWarnBox");
+      if (costPrice > 0 && !isValidTick(costPrice)) {
+        const nearest = alignPriceToTick(costPrice, "nearest");
+        document.getElementById("tickWarnText").textContent = `非合法价位，最近合法价 ${nearest}`;
+        warnBox.classList.add("show");
+      } else {
+        warnBox.classList.remove("show");
+      }
+
+      if (costPrice <= 0 || shares <= 0) return;
+
+      // 计算 0% 保本点
+      const beTheo = solvePriceForTargetNet(costPrice, shares, 0, feeParams);
+      const beAligned = alignPriceToTick(beTheo, state.mode === "long" ? "up" : "down");
+      const beCalc = calcRoundTrip(costPrice, beAligned, shares, feeParams);
+      state.beData = { theo: beTheo, aligned: beAligned, calc: beCalc };
+
+      // 渲染保本英雄卡片
+      document.getElementById("heroActionNote").textContent = state.mode === "long" ? "卖出挂单 ≥ 此价即不亏" : "买回挂单 ≤ 此价即不亏";
+      document.getElementById("heroBePrice").textContent = fmtPrice(beAligned);
+      const diff = beAligned - costPrice;
+      const diffPct = (diff / costPrice) * 100;
+      const dirWord = state.mode === "long" ? "需涨" : "需跌";
+      document.getElementById("heroBeDiffBadge").textContent = `${dirWord} ${diff >= 0 ? "+" : ""}${fmtNum(diff, getPriceDecimals(beAligned))} (${diffPct >= 0 ? "+" : ""}${fmtNum(diffPct, 2)}%)`;
+      document.getElementById("heroBeFee").textContent = getSymbol() + fmtNum(beCalc.totalFee, 2);
+      const beNetEl = document.getElementById("heroBeNet");
+      beNetEl.textContent = `${beCalc.netProfit >= 0 ? "+" : ""}${getSymbol()}${fmtNum(beCalc.netProfit, 2)}`;
+      beNetEl.className = "hero-kpi-val " + (beCalc.netProfit >= 0 ? "text-profit" : "text-loss");
+
+      // 生成阶梯行数据
+      const baseFee = calcSingleSideFee(state.mode === "long" ? "buy" : "sell", costPrice, shares, feeParams).total;
+      const denom = state.returnBasis === "cost" ? (costPrice * shares + baseFee) : (costPrice * shares);
+      const pcts = getLadderPcts();
+      state.ladderRows = pcts.map(pct => {
+        const targetNet = denom * (pct / 100);
+        const theo = solvePriceForTargetNet(costPrice, shares, targetNet, feeParams);
+        const aligned = alignPriceToTick(theo, state.mode === "long" ? "up" : "down");
+        const calc = calcRoundTrip(costPrice, aligned, shares, feeParams);
+        return { pct, theo, aligned, calc };
+      });
+
+      // 确保当前选中的档位存在
+      if (!state.customDragPoint && !state.ladderRows.some(r => r.pct === state.selectedPct)) {
+        state.selectedPct = state.ladderRows.some(r => r.pct === 5) ? 5 : 0;
+      }
+
+      renderChartView();
+      renderSelectedDetail();
+      calcAuxTools(costPrice, shares, feeParams);
+    }
+
+    /* ==========================================================================
+       图表视图渲染（原生 SVG 实时拖拽曲线 + 柱图 + 明细表）
+       ========================================================================== */
+    function renderChartView() {
+      document.getElementById("viewCurveWrap").style.display = state.viewMode === "curve" ? "block" : "none";
+      document.getElementById("viewBarWrap").style.display = state.viewMode === "bar" ? "block" : "none";
+      document.getElementById("viewTableWrap").style.display = state.viewMode === "table" ? "block" : "none";
+
+      if (state.viewMode === "curve") renderSvgCurve();
+      else if (state.viewMode === "bar") renderBarChart();
+      else renderLadderTable();
+    }
+
+    function renderSvgCurve() {
+      const svg = document.getElementById("profitSvg");
+      const rows = state.ladderRows;
+      if (!rows.length) return;
+
+      const W = 640, H = 270;
+      const padL = 50, padR = 26, padT = 56, padB = 40;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const nets = rows.map(r => r.calc.netProfit);
+      let minY = Math.min(0, ...nets);
+      let maxY = Math.max(0, ...nets);
+      if (maxY - minY < 1) { maxY += 100; minY -= 100; }
+      const yMargin = (maxY - minY) * 0.14;
+      minY -= yMargin;
+      maxY += yMargin;
+
+      const xForIdx = idx => padL + (rows.length === 1 ? plotW / 2 : (idx / (rows.length - 1)) * plotW);
+      const yForVal = val => padT + ((maxY - val) / (maxY - minY)) * plotH;
+      const zeroY = yForVal(0);
+
+      const pts = rows.map((r, i) => ({
+        x: xForIdx(i),
+        y: yForVal(r.calc.netProfit),
+        row: r
+      }));
+      state.svgPoints = pts;
+      state.svgBounds = { W, H, padL, padR, padT, padB, plotW, plotH, minY, maxY, zeroY };
+
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${zeroY.toFixed(1)} L ${pts[0].x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10B981" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="lossGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.03"/>
+            <stop offset="100%" stop-color="#EF4444" stop-opacity="0.28"/>
+          </linearGradient>
+          <clipPath id="clipAbove"><rect x="${padL}" y="${padT}" width="${plotW}" height="${Math.max(0, zeroY - padT)}"/></clipPath>
+          <clipPath id="clipBelow"><rect x="${padL}" y="${zeroY}" width="${plotW}" height="${Math.max(0, padT + plotH - zeroY)}"/></clipPath>
+        </defs>
+
+        <!-- 0% 保本虚线 -->
+        <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <text x="${padL - 6}" y="${(zeroY + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="800" fill="#D97706">0%</text>
+
+        <!-- 盈利/亏损渐变面积 -->
+        <path d="${areaPath}" fill="url(#profitGrad)" clip-path="url(#clipAbove)"/>
+        <path d="${areaPath}" fill="url(#lossGrad)" clip-path="url(#clipBelow)"/>
+
+        <!-- 主折线 -->
+        <path d="${linePath}" fill="none" stroke="#267EF0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 预设档位节点与底部标签 -->
+        ${pts.map((p, idx) => {
+          const isZero = p.row.pct === 0;
+          const color = isZero ? "#F59E0B" : (p.row.pct > 0 ? "#10B981" : "#EF4444");
+          const showLabel = rows.length <= 9 || idx % 2 === 0 || idx === rows.length - 1 || isZero;
+          return `
+            <g class="svg-node" data-idx="${idx}">
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.4"/>
+              ${showLabel ? `<text x="${p.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B">${p.row.pct > 0 ? "+" : ""}${p.row.pct}%</text>` : ""}
+            </g>
+          `;
+        }).join("")}
+
+        <!-- 动态追踪指示器（垂直线 + 发光脉动点 + 双行纯白毛玻璃气泡） -->
+        <g id="svgTracker">
+          <line id="trkLine" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="#267EF0" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle id="trkHalo" cx="0" cy="0" r="11" fill="rgba(38,126,240,0.18)"/>
+          <circle id="trkDot" cx="0" cy="0" r="5.5" fill="#267EF0" stroke="#fff" stroke-width="2.2"/>
+          <g id="trkTip">
+            <rect id="trkBox" x="-86" y="-44" width="172" height="38" rx="10" fill="rgba(255,255,255,0.96)" stroke="rgba(15,23,42,0.12)" stroke-width="1"/>
+            <text id="trkT1" x="0" y="-27" text-anchor="middle" font-size="12" font-weight="800" fill="#0F172A"></text>
+            <text id="trkT2" x="0" y="-12" text-anchor="middle" font-size="10.5" font-weight="700" fill="#10B981"></text>
+          </g>
+        </g>
+      `;
+
+      updateSvgTracker();
+    }
+
+    function updateSvgTracker() {
+      const b = state.svgBounds;
+      const pts = state.svgPoints;
+      if (!b || !pts.length) return;
+
+      let x, y, price, net, pct, fee;
+      if (state.customDragPoint) {
+        const dp = state.customDragPoint;
+        x = dp.x;
+        y = Math.max(b.padT, Math.min(b.padT + b.plotH, b.padT + ((b.maxY - dp.calc.netProfit) / (b.maxY - b.minY)) * b.plotH));
+        price = dp.aligned;
+        net = dp.calc.netProfit;
+        pct = dp.calc.netPct;
+        fee = dp.calc.totalFee;
+      } else {
+        const pt = pts.find(p => p.row.pct === state.selectedPct) || pts[0];
+        x = pt.x; y = pt.y;
+        price = pt.row.aligned;
+        net = pt.row.calc.netProfit;
+        pct = pt.row.calc.netPct;
+        fee = pt.row.calc.totalFee;
+      }
+
+      const color = Math.abs(net) < 0.01 ? "#D97706" : (net > 0 ? "#10B981" : "#EF4444");
+      const trkLine = document.getElementById("trkLine");
+      const trkHalo = document.getElementById("trkHalo");
+      const trkDot = document.getElementById("trkDot");
+      const trkTip = document.getElementById("trkTip");
+      const trkT1 = document.getElementById("trkT1");
+      const trkT2 = document.getElementById("trkT2");
+      if (!trkLine) return;
+
+      trkLine.setAttribute("x1", x.toFixed(1));
+      trkLine.setAttribute("x2", x.toFixed(1));
+      trkLine.setAttribute("stroke", color);
+      trkHalo.setAttribute("cx", x.toFixed(1));
+      trkHalo.setAttribute("cy", y.toFixed(1));
+      trkHalo.setAttribute("fill", net > 0 ? "rgba(16,185,129,0.20)" : (net < 0 ? "rgba(239,68,68,0.20)" : "rgba(245,158,11,0.22)"));
+      trkDot.setAttribute("cx", x.toFixed(1));
+      trkDot.setAttribute("cy", y.toFixed(1));
+      trkDot.setAttribute("fill", color);
+
+      // 气泡水平防溢出
+      const tipX = Math.max(92, Math.min(b.W - 92, x));
+      const tipY = Math.max(48, y - 6);
+      trkTip.setAttribute("transform", `translate(${tipX.toFixed(1)}, ${tipY.toFixed(1)})`);
+      trkT1.textContent = `${fmtPrice(price)} · ${pct >= 0 ? "+" : ""}${fmtNum(pct, 2)}%`;
+      trkT2.setAttribute("fill", color);
+      trkT2.textContent = `净盈亏 ${net >= 0 ? "+" : ""}${getSymbol()}${fmtNum(net, 2)} (费${getSymbol()}${fmtNum(fee, 1)})`;
+    }
+
+    // 绑定曲线图实时拖拽（Pointer Events 兼容鼠标与手机单指触摸）
+    function initSvgDrag() {
+      const stage = document.getElementById("svgStage");
+      let dragging = false;
+      let lastTickPrice = null;
+
+      function handlePointer(e, isClick = false) {
+        const svg = document.getElementById("profitSvg");
+        const b = state.svgBounds;
+        const pts = state.svgPoints;
+        if (!b || pts.length < 2) return;
+
+        const rect = svg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * b.W;
+        const clampedX = Math.max(b.padL, Math.min(b.W - b.padR, relX));
+
+        // 轻点时吸附最近节点
+        if (isClick) {
+          let nearest = pts[0], minDist = Infinity;
+          for (const p of pts) {
+            const d = Math.abs(p.x - clampedX);
+            if (d < minDist) { minDist = d; nearest = p; }
+          }
+          if (minDist < 22) {
+            state.customDragPoint = null;
+            state.selectedPct = nearest.row.pct;
+            triggerHaptic(8);
+            updateSvgTracker();
+            renderSelectedDetail();
+            return;
+          }
+        }
+
+        // 沿曲线线性插值当前价格，再对齐最小变动价位实时计算
+        const ratio = (clampedX - b.padL) / b.plotW;
+        const fIdx = ratio * (pts.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(pts.length - 1, i0 + 1);
+        const frac = fIdx - i0;
+        const rawPrice = pts[i0].row.aligned + (pts[i1].row.aligned - pts[i0].row.aligned) * frac;
+        const aligned = alignPriceToTick(rawPrice, "nearest");
+
+        const costPrice = parseFloat(document.getElementById("costPriceInput").value) || 0;
+        const shares = Math.max(1, parseInt(document.getElementById("sharesInput").value, 10) || 0);
+        const feeParams = getActiveFeeParams();
+        const calc = calcRoundTrip(costPrice, aligned, shares, feeParams);
+
+        state.customDragPoint = { x: clampedX, aligned, calc };
+        updateSvgTracker();
+
+        if (aligned !== lastTickPrice) {
+          lastTickPrice = aligned;
+          triggerHaptic(8);
+          renderSelectedDetail();
+          calcAuxTools(costPrice, shares, feeParams);
+        }
+      }
+
+      stage.addEventListener("pointerdown", e => {
+        dragging = true;
+        stage.setPointerCapture(e.pointerId);
+        handlePointer(e, true);
+      });
+      stage.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        handlePointer(e, false);
+      });
+      stage.addEventListener("pointerup", () => { dragging = false; });
+      stage.addEventListener("pointercancel", () => { dragging = false; });
+    }
+
+    function renderBarChart() {
+      const container = document.getElementById("barList");
+      const rows = state.ladderRows;
+      const maxAbs = Math.max(1, ...rows.map(r => Math.abs(r.calc.netProfit)));
+      container.innerHTML = rows.map(r => {
+        const active = !state.customDragPoint && r.pct === state.selectedPct;
+        const w = Math.max(4, Math.min(100, (Math.abs(r.calc.netProfit) / maxAbs) * 100));
+        const color = r.pct === 0 ? "#F59E0B" : (r.calc.netProfit >= 0 ? "#10B981" : "#EF4444");
+        return `
+          <div class="bar-row ${active ? "active" : ""}" onclick="selectPresetPct(${r.pct})">
+            <div style="font-weight:800; color:${color};">${r.pct > 0 ? "+" : ""}${r.pct}%</div>
+            <div style="font-weight:700; font-variant-numeric:tabular-nums;">${fmtPrice(r.aligned)}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${w.toFixed(1)}%; background:${color};"></div></div>
+            <div style="text-align:right; font-weight:800; color:${color}; font-variant-numeric:tabular-nums;">
+              ${r.calc.netProfit >= 0 ? "+" : ""}${getSymbol()}${fmtNum(r.calc.netProfit, 0)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderLadderTable() {
+      const tbody = document.getElementById("ladderTableBody");
+      tbody.innerHTML = state.ladderRows.map(r => {
+        const active = !state.customDragPoint && r.pct === state.selectedPct;
+        const cls = r.pct === 0 ? "text-amber" : (r.calc.netProfit >= 0 ? "text-profit" : "text-loss");
+        return `
+          <tr class="${active ? "active" : ""}" onclick="selectPresetPct(${r.pct})">
+            <td class="${cls}" style="font-weight:800;">${r.pct > 0 ? "+" : ""}${r.pct}%</td>
+            <td>${fmtPrice(r.theo)}</td>
+            <td style="font-weight:800;">${fmtPrice(r.aligned)}</td>
+            <td>${getSymbol()}${fmtNum(r.calc.totalFee, 2)}</td>
+            <td class="${cls}" style="font-weight:800;">${r.calc.netProfit >= 0 ? "+" : ""}${getSymbol()}${fmtNum(r.calc.netProfit, 2)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function selectPresetPct(pct) {
+      triggerHaptic(8);
+      state.customDragPoint = null;
+      state.selectedPct = pct;
+      renderChartView();
+      renderSelectedDetail();
+      const costPrice = parseFloat(document.getElementById("costPriceInput").value) || 0;
+      const shares = Math.max(1, parseInt(document.getElementById("sharesInput").value, 10) || 0);
+      calcAuxTools(costPrice, shares, getActiveFeeParams());
+    }
+
+    /* ==========================================================================
+       底部通栏明细渲染
+       ========================================================================== */
+    function getActivePointCalc() {
+      if (state.customDragPoint) {
+        return { label: "拖拽自定义点位", aligned: state.customDragPoint.aligned, calc: state.customDragPoint.calc };
+      }
+      const row = state.ladderRows.find(r => r.pct === state.selectedPct) || state.ladderRows[0];
+      if (!row) return null;
+      return {
+        label: row.pct === 0 ? "0% 保本档" : `${row.pct > 0 ? "+" : ""}${row.pct}% 档位`,
+        aligned: row.aligned,
+        calc: row.calc
+      };
+    }
+
+    function renderSelectedDetail() {
+      const cur = getActivePointCalc();
+      if (!cur) return;
+      const { label, aligned, calc } = cur;
+      const costPrice = parseFloat(document.getElementById("costPriceInput").value) || 0;
+      const diff = aligned - costPrice;
+      const diffPct = costPrice > 0 ? (diff / costPrice) * 100 : 0;
+
+      document.getElementById("chartStatusHint").textContent = `当前选中：${label}`;
+      document.getElementById("detailTagBadge").textContent = label;
+      document.getElementById("detailPriceLabel").textContent = state.mode === "long" ? "合规卖出挂单价" : "合规买回挂单价";
+      document.getElementById("detailPriceVal").textContent = fmtPrice(aligned);
+      document.getElementById("detailPriceSub").textContent = `相对成本 ${diff >= 0 ? "+" : ""}${fmtNum(diff, getPriceDecimals(aligned))} (${diffPct >= 0 ? "+" : ""}${fmtNum(diffPct, 2)}%)`;
+
+      const netEl = document.getElementById("detailNetVal");
+      netEl.textContent = `${calc.netProfit >= 0 ? "+" : ""}${getSymbol()}${fmtNum(calc.netProfit, 2)}`;
+      netEl.className = "metric-val " + (calc.netProfit >= 0 ? "text-profit" : "text-loss");
+      document.getElementById("detailFxSub").textContent = convertCurrencyText(calc.netProfit);
+
+      const pctEl = document.getElementById("detailPctVal");
+      pctEl.textContent = `${calc.netPct >= 0 ? "+" : ""}${fmtNum(calc.netPct, 2)}%`;
+      pctEl.className = "metric-val " + (calc.netPct >= 0 ? "text-profit" : "text-loss");
+      document.getElementById("detailBasisSub").textContent = state.returnBasis === "cost" ? "按投入总成本口径" : "按纯市值口径";
+
+      document.getElementById("detailTotalFeeVal").textContent = getSymbol() + fmtNum(calc.totalFee, 2);
+      const turnover = (calc.buyPrice + calc.sellPrice) * (parseInt(document.getElementById("sharesInput").value, 10) || 1);
+      const feeRatio = turnover > 0 ? (calc.totalFee / turnover) * 100 : 0;
+      document.getElementById("detailFeeRatioSub").textContent = `占双边成交额 ${fmtNum(feeRatio, 3)}%`;
+
+      // 逐项费用
+      document.getElementById("buyFeeTotalLabel").textContent = getSymbol() + fmtNum(calc.buyFee.total, 2);
+      document.getElementById("sellFeeTotalLabel").textContent = getSymbol() + fmtNum(calc.sellFee.total, 2);
+      document.getElementById("buyFeeRows").innerHTML = calc.buyFee.items.map(it =>
+        `<div class="fee-row"><span>${it.name}</span><span>${getSymbol()}${fmtNum(it.val, 2)}</span></div>`
+      ).join("");
+      document.getElementById("sellFeeRows").innerHTML = calc.sellFee.items.map(it =>
+        `<div class="fee-row"><span>${it.name}</span><span>${getSymbol()}${fmtNum(it.val, 2)}</span></div>`
+      ).join("");
+    }
+
+    /* ==========================================================================
+       辅助工具：目标净利润反推 & 摊薄原持仓成本
+       ========================================================================== */
+    function calcAuxTools(costPrice, shares, feeParams) {
+      const targetNet = parseFloat(document.getElementById("targetProfitInput").value);
+      const targetResEl = document.getElementById("targetProfitResult");
+      if (isFinite(targetNet)) {
+        const theo = solvePriceForTargetNet(costPrice, shares, targetNet, feeParams);
+        const aligned = alignPriceToTick(theo, state.mode === "long" ? "up" : "down");
+        const c = calcRoundTrip(costPrice, aligned, shares, feeParams);
+        targetResEl.innerHTML = `需挂单 <strong>${fmtPrice(aligned)}</strong>（理论 ${fmtPrice(theo)}），实际净盈亏 <strong class="${c.netProfit >= 0 ? "text-profit" : "text-loss"}">${c.netProfit >= 0 ? "+" : ""}${getSymbol()}${fmtNum(c.netProfit, 2)}</strong>`;
+      } else {
+        targetResEl.textContent = "输入目标净利润后，自动反推所需合规挂单价。";
+      }
+
+      const origShares = parseInt(document.getElementById("origSharesInput").value, 10);
+      const origCost = parseFloat(document.getElementById("origCostInput").value);
+      const diluteEl = document.getElementById("diluteResult");
+      const activePt = getActivePointCalc();
+      if (origShares > 0 && origCost > 0 && activePt) {
+        const net = activePt.calc.netProfit;
+        const newCost = (origShares * origCost - net) / origShares;
+        const drop = origCost - newCost;
+        const dropPct = (drop / origCost) * 100;
+        diluteEl.innerHTML = `按当前选中点位（净盈亏 ${net >= 0 ? "+" : ""}${getSymbol()}${fmtNum(net, 2)}）：新持仓成本 <strong>${fmtPrice(newCost)}</strong>，每股降低 <strong class="${drop >= 0 ? "text-profit" : "text-loss"}">${drop >= 0 ? "-" : "+"}${getSymbol()}${fmtNum(Math.abs(drop), 3)} (${fmtNum(dropPct, 2)}%)</strong>`;
+      } else {
+        diluteEl.textContent = "输入原持仓股数与成本价，测算做完本次T后的新成本与降幅。";
+      }
+    }
+
+    /* ==========================================================================
+       下拉联想搜索（股票 + 券商）
+       ========================================================================== */
+    function renderStockDropdown(keyword = "") {
+      const panel = document.getElementById("stockDropdown");
+      const kw = keyword.trim().toUpperCase();
+      const list = APP_CONFIG.stocks.filter(s => s.mkt === state.market && (!kw || s.code.toUpperCase().includes(kw) || s.name.toUpperCase().includes(kw)));
+      let html = list.slice(0, 16).map(s => `
+        <div class="dropdown-item" onmousedown="pickStock('${s.code}')">
+          <div>
+            <div class="di-main">${s.code} · ${s.name}</div>
+            <div class="di-sub">${s.sector}${s.isEtf || s.isReit ? " · 免印花税" : ""}</div>
+          </div>
+          <span class="badge ${s.isEtf || s.isReit ? "green" : ""}">${s.sector}</span>
+        </div>
+      `).join("");
+
+      if (kw && !list.some(s => s.code.toUpperCase() === kw)) {
+        const meta = detectStockMeta(kw, state.market);
+        html = `
+          <div class="dropdown-item" onmousedown="pickStock('${meta.code}')">
+            <div>
+              <div class="di-main">使用自定义代码：${meta.code}</div>
+              <div class="di-sub">自动识别板块：${meta.sector}</div>
+            </div>
+            <span class="badge">${meta.sector}</span>
+          </div>
+        ` + html;
+      }
+      panel.innerHTML = html || `<div style="padding:12px; text-align:center; color:var(--text-muted); font-size:13px;">无匹配标的，可直接输入代码回车</div>`;
+    }
+
+    function pickStock(code) {
+      state.stock = detectStockMeta(code, state.market);
+      document.getElementById("stockSearchInput").value = `${state.stock.code} ${state.stock.name}`;
+      document.getElementById("sectorBadge").textContent = state.stock.sector;
+      const exempt = state.stock.isEtf || state.stock.isReit;
+      document.getElementById("sectorBadge").className = "badge " + (exempt ? "green" : "");
+      document.getElementById("taxExemptHint").textContent = exempt ? "✓ 已自动免征印花税" : "";
+      closeAllDropdowns();
+      recalcAll();
+    }
+
+    function renderBrokerDropdown(keyword = "") {
+      const panel = document.getElementById("brokerDropdown");
+      const kw = keyword.trim().toLowerCase();
+      const cats = state.market === "CN"
+        ? [{ id: "all", name: "全部" }, { id: "cn", name: "A股券商" }, { id: "custom", name: "自定义" }]
+        : [{ id: "all", name: "全部" }, { id: "internet", name: "互联网" }, { id: "us0", name: "国际/0佣" }, { id: "hk_trad", name: "传统券商" }, { id: "bank", name: "银行/港股通" }, { id: "custom", name: "自定义" }];
+
+      const list = getAllBrokers().filter(b => {
+        if (!b.mkt.includes(state.market)) return false;
+        if (state.brokerCat !== "all" && b.cat !== state.brokerCat) return false;
+        if (kw && !b.name.toLowerCase().includes(kw) && !(b.desc || "").toLowerCase().includes(kw)) return false;
+        return true;
+      });
+
+      const tabsHtml = `<div class="cat-tabs">${cats.map(c =>
+        `<button type="button" class="cat-tab ${state.brokerCat === c.id ? "active" : ""}" onmousedown="event.preventDefault(); switchBrokerCat('${c.id}')">${c.name}</button>`
+      ).join("")}</div>`;
+
+      const itemsHtml = list.map(b => `
+        <div class="dropdown-item" onmousedown="pickBroker('${b.id}')">
+          <div>
+            <div class="di-main">${b.name}</div>
+            <div class="di-sub">${b.desc || "自定义费率"}</div>
+          </div>
+        </div>
+      `).join("");
+
+      panel.innerHTML = tabsHtml + (itemsHtml || `<div style="padding:12px; text-align:center; color:var(--text-muted); font-size:13px;">未找到券商，可点击上方「官网查费率」</div>`);
+    }
+
+    function switchBrokerCat(cat) {
+      state.brokerCat = cat;
+      renderBrokerDropdown(document.getElementById("brokerSearchInput").value);
+    }
+
+    function pickBroker(id) {
+      state.brokerId = id;
+      state.feeOverride = null;
+      const b = getCurrentBroker();
+      document.getElementById("brokerSearchInput").value = b.name;
+      document.getElementById("brokerDescHint").textContent = b.desc || "";
+      syncFeeEditInputs();
+      closeAllDropdowns();
+      recalcAll();
+    }
+
+    function syncFeeEditInputs() {
+      const fp = getActiveFeeParams();
+      document.getElementById("editCommType").value = fp.commType || "percent";
+      document.getElementById("editCommVal").value = fp.commVal ?? 0;
+      document.getElementById("editCommMin").value = fp.commMin ?? 0;
+      document.getElementById("editPlatType").value = fp.platType || "fixed";
+      document.getElementById("editPlatVal").value = fp.platVal ?? 0;
+      document.getElementById("editPlatMin").value = fp.platMin ?? 0;
+    }
+
+    function closeAllDropdowns() {
+      document.querySelectorAll(".dropdown-panel").forEach(p => p.classList.remove("open"));
+      document.querySelectorAll(".field.dropdown-active").forEach(f => f.classList.remove("dropdown-active"));
+    }
+
+    /* ==========================================================================
+       交互动作：市场/模式切换、免5、自定义券商、历史与弹窗
+       ========================================================================== */
+    function updateGlider(segEl) {
+      if (!segEl) return;
+      const glider = segEl.querySelector(".seg-glider");
+      const active = segEl.querySelector("button.active");
+      if (!glider || !active) return;
+      glider.style.width = active.offsetWidth + "px";
+      glider.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+    }
+
+    function switchMarket(mkt) {
+      triggerHaptic(8);
+      state.market = mkt;
+      state.brokerCat = "all";
+      state.feeOverride = null;
+      state.customDragPoint = null;
+      document.querySelectorAll("#marketSeg button").forEach(b => b.classList.toggle("active", b.dataset.market === mkt));
+      updateGlider(document.getElementById("marketSeg"));
+
+      document.getElementById("mian5Btn").style.display = mkt === "CN" ? "inline-flex" : "none";
+
+      // 切换默认标的与默认券商
+      const defStock = APP_CONFIG.stocks.find(s => s.mkt === mkt);
+      if (defStock) pickStock(defStock.code);
+      const defBroker = getAllBrokers().find(b => b.mkt.includes(mkt));
+      if (defBroker) pickBroker(defBroker.id);
+
+      // 给出合理默认参考价
+      document.getElementById("costPriceInput").value = mkt === "CN" ? 100 : (mkt === "HK" ? 400 : 120);
+      document.getElementById("sharesInput").value = mkt === "CN" ? 1000 : (mkt === "HK" ? 100 : 100);
+      recalcAll();
+    }
+
+    function switchMode(mode) {
+      triggerHaptic(8);
+      state.mode = mode;
+      state.customDragPoint = null;
+      document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      updateGlider(document.getElementById("modeSeg"));
+      recalcAll();
+    }
+
+    function toggleMian5() {
+      triggerHaptic(8);
+      state.cnMian5 = !state.cnMian5;
+      state.feeOverride = null;
+      const btn = document.getElementById("mian5Btn");
+      btn.textContent = state.cnMian5 ? "免5: 开" : "免5: 关";
+      btn.classList.toggle("active", state.cnMian5);
+      syncFeeEditInputs();
+      recalcAll();
+      showToast(state.cnMian5 ? "已开启 A股免5（无最低5元佣金）" : "已恢复 A股最低5元佣金");
+    }
+
+    function setShares(n) {
+      triggerHaptic(6);
+      document.getElementById("sharesInput").value = n;
+      recalcAll();
+    }
+
+    function fixCostPriceTick() {
+      const p = parseFloat(document.getElementById("costPriceInput").value);
+      if (p > 0) {
+        triggerHaptic(10);
+        document.getElementById("costPriceInput").value = alignPriceToTick(p, "nearest");
+        recalcAll();
+        showToast("已修正为最近合法价位");
+      }
+    }
+
+    function toggleCollapse(id) {
+      document.getElementById(id).classList.toggle("open");
+    }
+
+    function saveCustomBroker() {
+      const name = document.getElementById("customBrokerName").value.trim() || `自定义${APP_CONFIG.markets[state.market].name}券商`;
+      const cfg = {
+        commType: document.getElementById("editCommType").value,
+        commVal: parseFloat(document.getElementById("editCommVal").value) || 0,
+        commMin: parseFloat(document.getElementById("editCommMin").value) || 0,
+        platType: document.getElementById("editPlatType").value,
+        platVal: parseFloat(document.getElementById("editPlatVal").value) || 0,
+        platMin: parseFloat(document.getElementById("editPlatMin").value) || 0
+      };
+      const newBroker = {
+        id: "custom_" + Date.now(),
+        name,
+        mkt: [state.market],
+        cat: "custom",
+        desc: `自定义：佣金${cfg.commVal}(最低${cfg.commMin}) / 平台费${cfg.platVal}`,
+        [state.market]: cfg
+      };
+      state.customBrokers.unshift(newBroker);
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_BROKERS, JSON.stringify(state.customBrokers));
+      pickBroker(newBroker.id);
+      showToast(`已保存自定义券商：${name}`);
+    }
+
+    /* 弹窗管理 */
+    function openModal(id) {
+      if (id === "fxModal") {
+        document.getElementById("fxUsdCny").value = state.fx.USD_CNY;
+        document.getElementById("fxHkdCny").value = state.fx.HKD_CNY;
+        updateFxPreview();
+      } else if (id === "historyModal") {
+        renderHistoryList();
+      }
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function maskClose(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function updateFxPreview() {
+      const u = parseFloat(document.getElementById("fxUsdCny").value) || 7.2;
+      const h = parseFloat(document.getElementById("fxHkdCny").value) || 0.92;
+      document.getElementById("fxAutoPreview").textContent = `自动推算：1 USD ≈ ${fmtNum(u / h, 4)} HKD`;
+    }
+    function saveFx() {
+      const u = parseFloat(document.getElementById("fxUsdCny").value);
+      const h = parseFloat(document.getElementById("fxHkdCny").value);
+      if (u > 0 && h > 0) {
+        state.fx = { USD_CNY: u, HKD_CNY: h };
+        localStorage.setItem(STORAGE_KEYS.FX, JSON.stringify(state.fx));
+        renderSelectedDetail();
+        closeModal("fxModal");
+        showToast("汇率已更新");
+      }
+    }
+    function resetFx() {
+      state.fx = { ...APP_CONFIG.defaultFx };
+      localStorage.removeItem(STORAGE_KEYS.FX);
+      document.getElementById("fxUsdCny").value = state.fx.USD_CNY;
+      document.getElementById("fxHkdCny").value = state.fx.HKD_CNY;
+      updateFxPreview();
+      renderSelectedDetail();
+      showToast("已恢复默认汇率");
+    }
+
+    /* 官网查费率与智能粘贴解析 */
+    function jumpSearchBroker() {
+      const name = document.getElementById("lookupBrokerName").value.trim() || "券商";
+      const q = encodeURIComponent(`${name} ${APP_CONFIG.markets[state.market].name} 交易收费 佣金 平台费 官网`);
+      window.open(`https://www.baidu.com/s?wd=${q}`, "_blank");
+    }
+    function parseAndApplyFeeText() {
+      const txt = document.getElementById("lookupPasteText").value || "";
+      if (!txt.trim()) { showToast("请先粘贴费率说明文字"); return; }
+
+      const fp = getActiveFeeParams();
+      // 提取“万X”或“0.0X%”佣金
+      const wanMatch = txt.match(/万\s*([0-9]+(?:\.[0-9]+)?)/);
+      const pctMatch = txt.match(/佣金[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?)\s*%/);
+      if (wanMatch) {
+        fp.commType = "percent";
+        fp.commVal = roundTo(parseFloat(wanMatch[1]) * 0.01, 4);
+      } else if (pctMatch) {
+        fp.commType = "percent";
+        fp.commVal = parseFloat(pctMatch[1]);
+      } else if (/免佣|0佣|零佣/.test(txt)) {
+        fp.commType = "percent";
+        fp.commVal = 0;
+      }
+
+      // 提取最低佣金或免5
+      if (/免\s*5|无最低/.test(txt)) {
+        fp.commMin = 0;
+      } else {
+        const minMatch = txt.match(/最低[^0-9]{0,4}([0-9]+(?:\.[0-9]+)?)/);
+        if (minMatch) fp.commMin = parseFloat(minMatch[1]);
+      }
+
+      // 提取平台费
+      const platMatch = txt.match(/平台费[^0-9]{0,6}([0-9]+(?:\.[0-9]+)?)/);
+      if (platMatch) {
+        fp.platType = /每股/.test(txt) ? "perShare" : "fixed";
+        fp.platVal = parseFloat(platMatch[1]);
+      }
+
+      state.feeOverride = fp;
+      syncFeeEditInputs();
+      recalcAll();
+      document.getElementById("lookupParsePreview").innerHTML = `已解析并应用：佣金 <strong>${fp.commVal}${fp.commType === "percent" ? "%" : ""}</strong>（最低 ${fp.commMin}），平台费 <strong>${fp.platVal}</strong>`;
+      showToast("费率解析成功并已应用");
+    }
+
+    /* 历史记录与 CSV 导出 */
+    function saveCurrentHistory() {
+      const cur = getActivePointCalc();
+      if (!cur || !state.beData) return;
+      const item = {
+        id: Date.now(),
+        time: new Date().toLocaleString("zh-CN"),
+        market: state.market,
+        mode: state.mode,
+        code: state.stock.code,
+        name: state.stock.name,
+        broker: getCurrentBroker().name,
+        costPrice: parseFloat(document.getElementById("costPriceInput").value) || 0,
+        shares: parseInt(document.getElementById("sharesInput").value, 10) || 0,
+        bePrice: state.beData.aligned,
+        targetLabel: cur.label,
+        targetPrice: cur.aligned,
+        totalFee: cur.calc.totalFee,
+        netProfit: cur.calc.netProfit,
+        netPct: roundTo(cur.calc.netPct, 2)
+      };
+      state.history.unshift(item);
+      if (state.history.length > 60) state.history.pop();
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+      document.getElementById("historyCount").textContent = state.history.length;
+      triggerHaptic(10);
+      showToast("已保存到本地历史记录");
+    }
+
+    function renderHistoryList() {
+      const box = document.getElementById("historyList");
+      if (!state.history.length) {
+        box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:13px;">暂无保存记录，点击顶部「💾 保存」即可记录当前测算</div>`;
+        return;
+      }
+      box.innerHTML = state.history.map(h => `
+        <div class="history-item">
+          <div class="history-top">
+            <span>${h.market} · ${h.code} ${h.name} (${h.mode === "long" ? "正T" : "反T"})</span>
+            <span class="${h.netProfit >= 0 ? "text-profit" : "text-loss"}">${h.netProfit >= 0 ? "+" : ""}${getSymbol(h.market)}${fmtNum(h.netProfit, 2)} (${h.netPct}%)</span>
+          </div>
+          <div class="history-meta">
+            ${h.time} · ${h.broker} · 成本 ${h.costPrice} × ${h.shares}股<br/>
+            保本价 ${h.bePrice} · ${h.targetLabel} 挂单 ${h.targetPrice} · 总费 ${getSymbol(h.market)}${fmtNum(h.totalFee, 2)}
+          </div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" class="mini-btn accent" onclick="loadHistory(${h.id})">回填参数</button>
+            <button type="button" class="mini-btn" onclick="deleteHistory(${h.id})">删除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function loadHistory(id) {
+      const h = state.history.find(x => x.id === id);
+      if (!h) return;
+      switchMarket(h.market);
+      switchMode(h.mode);
+      pickStock(h.code);
+      document.getElementById("costPriceInput").value = h.costPrice;
+      document.getElementById("sharesInput").value = h.shares;
+      recalcAll();
+      closeModal("historyModal");
+      showToast("已回填历史参数");
+    }
+
+    function deleteHistory(id) {
+      state.history = state.history.filter(x => x.id !== id);
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+      document.getElementById("historyCount").textContent = state.history.length;
+      renderHistoryList();
+    }
+
+    function clearAllHistory() {
+      state.history = [];
+      localStorage.removeItem(STORAGE_KEYS.HISTORY);
+      document.getElementById("historyCount").textContent = "0";
+      renderHistoryList();
+      showToast("已清空全部历史记录");
+    }
+
+    function exportHistoryCSV() {
+      if (!state.history.length) { showToast("暂无历史记录可导出"); return; }
+      const headers = ["时间", "市场", "模式", "代码", "名称", "券商", "成本价", "股数", "保本价", "测算档位", "挂单价", "往返总费用", "净盈亏", "净盈亏率%"];
+      const rows = state.history.map(h => [
+        h.time, h.market, h.mode === "long" ? "正T" : "反T", h.code, h.name, h.broker,
+        h.costPrice, h.shares, h.bePrice, h.targetLabel, h.targetPrice, h.totalFee, h.netProfit, h.netPct
+      ]);
+      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `做T计算记录_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("CSV 文件已导出");
+    }
+
+    /* ==========================================================================
+       初始化绑定
+       ========================================================================== */
+    function initApp() {
+      // 加载本地持久化数据
+      try {
+        const fx = JSON.parse(localStorage.getItem(STORAGE_KEYS.FX));
+        if (fx && fx.USD_CNY > 0 && fx.HKD_CNY > 0) state.fx = fx;
+        const cb = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_BROKERS));
+        if (Array.isArray(cb)) state.customBrokers = cb;
+        const hist = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY));
+        if (Array.isArray(hist)) state.history = hist;
+      } catch (e) {}
+
+      document.getElementById("configDateLabel").textContent = `A/港/美三市场 · 费率基准 ${APP_CONFIG.updatedAt}`;
+      document.getElementById("historyCount").textContent = state.history.length;
+
+      // 分段器事件
+      document.querySelectorAll("#marketSeg button").forEach(btn => btn.addEventListener("click", () => switchMarket(btn.dataset.market)));
+      document.querySelectorAll("#modeSeg button").forEach(btn => btn.addEventListener("click", () => switchMode(btn.dataset.mode)));
+      document.querySelectorAll("#viewSeg button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          triggerHaptic(8);
+          state.viewMode = btn.dataset.view;
+          document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("active", b === btn));
+          updateGlider(document.getElementById("viewSeg"));
+          renderChartView();
+        });
+      });
+      document.querySelectorAll("#presetSeg button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          triggerHaptic(8);
+          state.presetMode = btn.dataset.preset;
+          state.customDragPoint = null;
+          document.querySelectorAll("#presetSeg button").forEach(b => b.classList.toggle("active", b === btn));
+          updateGlider(document.getElementById("presetSeg"));
+          document.getElementById("customStepsRow").classList.toggle("show", state.presetMode === "custom");
+          recalcAll();
+        });
+      });
+      document.querySelectorAll("#basisSeg button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          triggerHaptic(8);
+          state.returnBasis = btn.dataset.basis;
+          document.querySelectorAll("#basisSeg button").forEach(b => b.classList.toggle("active", b === btn));
+          updateGlider(document.getElementById("basisSeg"));
+          recalcAll();
+        });
+      });
+
+      // 股票与券商搜索框
+      const stockInput = document.getElementById("stockSearchInput");
+      stockInput.addEventListener("focus", () => {
+        closeAllDropdowns();
+        document.getElementById("stockField").classList.add("dropdown-active");
+        document.getElementById("stockDropdown").classList.add("open");
+        renderStockDropdown("");
+      });
+      stockInput.addEventListener("input", e => renderStockDropdown(e.target.value));
+
+      const brokerInput = document.getElementById("brokerSearchInput");
+      brokerInput.addEventListener("focus", () => {
+        closeAllDropdowns();
+        document.getElementById("brokerField").classList.add("dropdown-active");
+        document.getElementById("brokerDropdown").classList.add("open");
+        renderBrokerDropdown("");
+      });
+      brokerInput.addEventListener("input", e => renderBrokerDropdown(e.target.value));
+
+      document.addEventListener("click", e => {
+        if (!e.target.closest("#stockField") && !e.target.closest("#brokerField")) closeAllDropdowns();
+      });
+
+      // 实时输入联动
+      ["costPriceInput", "sharesInput", "customStepsInput", "targetProfitInput", "origSharesInput", "origCostInput"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          if (id === "costPriceInput" || id === "sharesInput") state.customDragPoint = null;
+          recalcAll();
+        });
+      });
+      document.getElementById("includeLossCheck").addEventListener("change", e => {
+        state.includeLoss = e.target.checked;
+        recalcAll();
+      });
+
+      // 微调费率实时生效
+      ["editCommType", "editCommVal", "editCommMin", "editPlatType", "editPlatVal", "editPlatMin"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          state.feeOverride = {
+            commType: document.getElementById("editCommType").value,
+            commVal: parseFloat(document.getElementById("editCommVal").value) || 0,
+            commMin: parseFloat(document.getElementById("editCommMin").value) || 0,
+            platType: document.getElementById("editPlatType").value,
+            platVal: parseFloat(document.getElementById("editPlatVal").value) || 0,
+            platMin: parseFloat(document.getElementById("editPlatMin").value) || 0
+          };
+          recalcAll();
+        });
+      });
+
+      ["fxUsdCny", "fxHkdCny"].forEach(id => document.getElementById(id).addEventListener("input", updateFxPreview));
+
+      initSvgDrag();
+
+      // 初始状态
+      pickStock("600519");
+      pickBroker("cn_ht");
+      recalcAll();
+
+      // 校准所有滑动胶囊位置
+      const syncAllGliders = () => {
+        ["marketSeg", "modeSeg", "viewSeg", "presetSeg", "basisSeg"].forEach(id => updateGlider(document.getElementById(id)));
+      };
+      requestAnimationFrame(syncAllGliders);
+      window.addEventListener("resize", syncAllGliders);
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
